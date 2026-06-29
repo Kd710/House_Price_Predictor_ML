@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual Environment
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/
+
+# Cursor
+.cursor/
+
+# MLflow
+mlruns/
+mlflow.db
+
+# Model files (optional)
+saved_models/*.pkl
+
+# Output files (optional)
+outputs/*.csv
+outputs/*.png
+
+# OS
+.DS_Store
+Thumbs.dbs
