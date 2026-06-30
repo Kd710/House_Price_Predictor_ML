@@ -15,18 +15,24 @@ os.makedirs("outputs/shap", exist_ok=True)
 # ==========================================================
 
 def generate_shap_summary(
-
+    model_name,
     model,
-
     X_train,
-
     X_test
-
 ):
 
     print("\n" + "=" * 50)
     print("SHAP ANALYSIS")
     print("=" * 50)
+    # ======================================================
+    # SKIP STACKING MODEL
+    # ======================================================
+
+    if model_name == "Stacking":
+
+        print("Skipping SHAP for Stacking model.")
+
+        return
 
     # ======================================================
     # SAMPLE TEST DATA

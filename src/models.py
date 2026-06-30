@@ -9,7 +9,7 @@ from sklearn.ensemble import RandomForestRegressor
 from xgboost import XGBRegressor
 from lightgbm import LGBMRegressor
 
-
+from src.stacking import train_stacking_model
 # ==========================================================
 # LINEAR REGRESSION
 # ==========================================================
@@ -98,19 +98,27 @@ def train_random_forest(X_train, X_test, y_train):
 # XGBOOST
 # ==========================================================
 
-def train_xgboost(X_train, X_test, y_train):
+def train_xgboost(
+    X_train,
+    X_test,
+    y_train,
+    tuned_model=None
+):
 
     print("Training XGBoost...")
-
-    model = XGBRegressor(
-        n_estimators=300,
-        learning_rate=0.05,
-        max_depth=6,
-        subsample=0.8,
-        colsample_bytree=0.8,
-        random_state=42,
-        n_jobs=-1
-    )
+    if tuned_model is None:
+        model = XGBRegressor(
+            n_estimators=300,
+            learning_rate=0.05,
+            max_depth=6,
+            subsample=0.8,
+            colsample_bytree=0.8,
+            random_state=42,
+            n_jobs=-1
+        )
+    else:
+        print("Using Tuned XGBoost Model..")
+        model = tuned_model
 
     start = time.perf_counter()
 
@@ -191,7 +199,12 @@ def train_all_models(
     X_test,
     y_train,
     preprocessor,
-    tuned_lgbm_model=None
+    tuned_lgbm_model=None,
+    tuned_xgb_model=None,
+    tuned_stack_model=None,
+    lgbm_params=None,
+    xgb_params=None,
+    stack_params=None
 ):
 
     models = {}
@@ -267,24 +280,27 @@ def train_all_models(
     # ======================================================
 
     model, preds, train_time = train_xgboost(
-        X_train,
-        X_test,
-        y_train
-    )
+    X_train,
+    X_test,
+    y_train,
+    tuned_model=tuned_xgb_model
+)
 
     models["XGBoost"] = {
         "model": model,
         "predictions": preds,
         "training_time": train_time,
-        "params": {
-            "n_estimators": 300,
-            "learning_rate": 0.05,
-            "max_depth": 6,
-            "subsample": 0.8,
-            "colsample_bytree": 0.8,
-            "random_state": 42,
-            "n_jobs": -1
-        }
+        "params": xgb_params if xgb_params is not None else {
+
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 6,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "random_state": 42,
+    "n_jobs": -1
+
+}
     }
 
     # ======================================================
@@ -302,17 +318,79 @@ def train_all_models(
         "model": model,
         "predictions": preds,
         "training_time": train_time,
-        "params": {
-            "n_estimators": 300,
-            "learning_rate": 0.05,
-            "max_depth": 6,
-            "subsample": 0.8,
-            "colsample_bytree": 0.8,
-            "random_state": 42,
-            "n_jobs": -1
-        }
+        "params": lgbm_params if lgbm_params is not None else {
+
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 6,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "random_state": 42,
+    "n_jobs": -1
+
+}
     }
 
+   
+    # ======================================================
+    # STACKING
+    # ======================================================
+
+    if tuned_stack_model is not None:
+
+        print("Using Tuned Stacking Model...")
+
+        start = time.perf_counter()
+
+        model = tuned_stack_model
+
+        predictions = np.expm1(
+            model.predict(X_test)
+        )
+
+        training_time = time.perf_counter() - start
+
+    else:
+
+        start = time.perf_counter()
+
+        model, predictions = train_stacking_model(
+
+            X_train,
+
+            X_test,
+
+            y_train,
+
+            lgbm_params,
+
+            xgb_params
+
+        )
+
+        training_time = time.perf_counter() - start
+
+
+    models["Stacking"] = {
+
+        "model": model,
+
+        "predictions": predictions,
+
+        "training_time": training_time,
+
+        "params": stack_params if stack_params is not None else {
+
+            "base_models": "LightGBM + XGBoost",
+
+            "meta_model": "Ridge",
+
+            "cv": 5
+
+        }
+
+    }
     print("\nAll Models Trained Successfully!")
+
 
     return models

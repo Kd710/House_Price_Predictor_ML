@@ -102,8 +102,7 @@ def create_basic_features(df):
         df["grade"]
         * df["sqft_living"]
     )
-    # Grade x Bathrooms Interaction
-    
+    df["grade_view"] = (df["grade"]*df["view"])
     return df
 
 # ==========================================================

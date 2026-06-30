@@ -53,6 +53,7 @@ def prepare_data(df):
         "bathroom_bedroom_ratio",
         "distance_to_bellevue",
         "distance_to_redmond",
+        "grade_view",
         "distance_to_airport"        
     ]]
 
@@ -77,6 +78,7 @@ def prepare_data(df):
         random_state=42
 
     )
+
 
     # --------------------------
     # SCALER
@@ -110,7 +112,7 @@ def prepare_data(df):
 
     print(f"Testing Shape  : {X_test.shape}")
 
-    print(f"Number of Features : {len(X.columns)}")
+    print(f"Number of Features : {len(X_train.columns)}")
 
     print("\nTrain/Test Split Complete!")
 

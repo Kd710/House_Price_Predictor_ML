@@ -112,6 +112,17 @@ def log_models_to_mlflow(
                 float(row["R2"])
 
             )
+            training_time = models[model_name].get("training_time")
+
+            if training_time is not None:
+
+                mlflow.log_metric(
+
+                    "Training_Time_Seconds",
+
+                    float(training_time)
+
+                )
 
             # ==========================================
             # MODEL
@@ -141,13 +152,19 @@ def log_models_to_mlflow(
 
                     skops_trusted_types=[
 
-                        "lightgbm.sklearn.LGBMRegressor",
+    "lightgbm.sklearn.LGBMRegressor",
 
-                        "lightgbm.basic.Booster",
+    "lightgbm.basic.Booster",
 
-                        "collections.OrderedDict"
+    "xgboost.sklearn.XGBRegressor",
 
-                    ]
+    "xgboost.core.Booster",
+
+    "sklearn.utils._bunch.Bunch",
+
+    "collections.OrderedDict"
+
+]
 
                 )
 
@@ -196,6 +213,21 @@ def log_models_to_mlflow(
                 "House Price Prediction"
 
             )
+            mlflow.set_tag(
+
+    "Framework",
+
+    "Scikit-Learn"
+
+)
+            mlflow.set_tag(
+
+    "Optimization",
+
+    "Optuna"
+
+)
+
 
             mlflow.set_tag(
 

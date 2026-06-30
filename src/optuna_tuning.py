@@ -40,12 +40,39 @@ def tune_lightgbm_optuna(
     X_train,
     y_train,
     n_trials=50,
-    random_state=42
+    random_state=42,
+    force_tune=False
 ):
 
     print("\n" + "=" * 60)
     print("OPTUNA LIGHTGBM OPTIMIZATION")
     print("=" * 60)
+    # ==========================================================
+    # LOAD SAVED PARAMETERS IF AVAILABLE
+    # ==========================================================
+
+    if (
+    os.path.exists("outputs/optuna_best_params.json")
+    and not force_tune
+):
+
+        print("\nLoading saved LightGBM parameters...")
+
+        with open("outputs/optuna_best_params.json", "r") as f:
+            best_params = json.load(f)
+
+        best_model = LGBMRegressor(**best_params)
+
+        best_model.fit(X_train, y_train)
+
+        print("✓ Saved parameters loaded successfully!")
+
+        return (
+            best_model,
+            best_params,
+            None
+        )
+    
 
     cv = KFold(
         n_splits=5,
@@ -55,7 +82,12 @@ def tune_lightgbm_optuna(
 
     # ------------------------------------------------------
 
-    def objective(trial):
+    def objective(
+    trial,
+    X_train,
+    y_train,
+    random_state
+):
 
         params = {
 
@@ -143,9 +175,18 @@ def tune_lightgbm_optuna(
     )
 
     study.optimize(
-        objective,
+
+        lambda trial: objective(
+            trial,
+            X_train,
+            y_train,
+            random_state
+        ),
+
         n_trials=n_trials,
+
         show_progress_bar=True
+
     )
 
     # ------------------------------------------------------

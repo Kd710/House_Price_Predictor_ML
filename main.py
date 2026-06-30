@@ -15,6 +15,8 @@ from src.feature_selection import perform_rfe
 from src.cross_validation import evaluate_cross_validation
 from src.optuna_tuning import tune_lightgbm_optuna
 from pathlib import Path
+from src.xgboost_optuna import tune_xgboost_optuna
+from src.stacking_optuna import tune_stacking_optuna
 
 # ==========================================================
 # SETTINGS
@@ -32,6 +34,7 @@ df = load_data(DATA_PATH)
 # ==========================================================
 # DATA VALIDATION
 # ==========================================================
+
 
 df = validate_data(df)
 
@@ -78,9 +81,37 @@ selected_features = perform_rfe(
 #)
 best_lgbm_model, best_lgbm_params, best_cv_score = tune_lightgbm_optuna(
     X_train,
-    y_train,
-    n_trials=100
+    y_train
 )
+# ==========================================================
+# XGBOOST TUNING
+# ==========================================================
+
+best_xgb_model, best_xgb_params, best_xgb_score = tune_xgboost_optuna(
+    X_train,
+    y_train
+)
+# ==========================================================
+# STACKING TUNING
+# ==========================================================
+
+best_stack_model, best_stack_params, best_stack_score = tune_stacking_optuna(
+
+    X_train,
+
+    y_train,
+
+    best_lgbm_params,
+
+    best_xgb_params
+
+)
+
+print("\nBest Stacking Parameters")
+print(best_stack_params)
+
+print("\nBest XGBoost Parameters")
+print(best_xgb_params)
 
 print("\nBest LightGBM Parameters")
 print(best_lgbm_params)
@@ -94,7 +125,12 @@ models = train_all_models(
     X_test,
     y_train,
     preprocessor,
-    tuned_lgbm_model=best_lgbm_model
+    tuned_lgbm_model=best_lgbm_model,
+    tuned_xgb_model=best_xgb_model,
+    tuned_stack_model=best_stack_model,
+    lgbm_params=best_lgbm_params,
+    xgb_params=best_xgb_params,
+    stack_params=best_stack_params
 )
 
 # ==========================================================
@@ -130,6 +166,7 @@ save_best_model(
 # ==========================================================
 
 generate_shap_summary(
+    best_rmse_model,
     models[best_rmse_model]["model"],
     X_train,
     X_test
